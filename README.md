@@ -55,6 +55,7 @@ Run these checks after `uv sync --locked`. They work without sandbox credentials
 | Lint and import order | `uv run --locked ruff check --no-fix .` | `mise run lint` |
 | Duplicate Python code | `uv run --locked jscpd --threshold 0 .` | `mise run lint` |
 | Types and imports | `uv run --locked ty check` | `mise run typecheck` |
+| Unit tests | `uv run --locked python -m pytest -q` | `mise run test` |
 | Unused modules | `uv run --locked jscpd --dead-code --dead-code-categories unused-file --entry main.py src` | `mise run unused` |
 
 `mise run lint` runs the first three checks without changing source files.

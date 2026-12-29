@@ -26,5 +26,8 @@ exit "$status"
 [tasks.typecheck]
 run = "uv run --locked ty check"
 
+[tasks.test]
+run = "uv run --locked python -m pytest -q"
+
 [tasks.unused]
 run = "uv run --locked jscpd --dead-code --dead-code-categories unused-file --entry main.py src"
