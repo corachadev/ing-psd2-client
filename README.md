@@ -2,6 +2,84 @@
 
 ## Installation
 
+Run the commands below from the repository root (`ing-psd2-client/`).
+
+### Development tooling (optional)
+
+If you already have [uv](https://docs.astral.sh/uv/getting-started/installation/),
+skip to [Python dependencies](#python-dependencies).
+
+To match the development setup, [install mise and activate it in your shell](https://mise.jdx.dev/getting-started.html).
+Review [`.mise.toml`](.mise.toml) and install the tool versions it specifies
+(Python 3.15.x and uv 0.14.0).
+
+```bash
+mise install python uv
+```
+
+To use the exact Python interpreter selected by mise, append
+`--python "$(mise which python)"` to the sync command below.
+
+### Python dependencies
+
+Use uv to install the project dependencies.
+
+```bash
+uv sync --locked
+```
+
+The project requires Python 3.15 or later. By default, uv downloads a compatible
+interpreter if needed, creates or reuses `.venv/`, and installs the versions
+in `uv.lock`. The `--locked` flag stops the installation if the lockfile is
+missing or out of sync with `pyproject.toml`.
+
+Use `uv run` to run commands in this environment without activating it manually.
+
+### Development checks
+
+Run these checks after `uv sync --locked`. They work without sandbox credentials.
+
+| Check | Command | Optional mise task |
+| --- | --- | --- |
+| Formatting | `uv run --locked ruff format --check --diff .` | `mise run lint` |
+| Lint and import order | `uv run --locked ruff check --no-fix .` | `mise run lint` |
+| Duplicate Python code | `uv run --locked jscpd --threshold 0 .` | `mise run lint` |
+| Types and imports | `uv run --locked ty check` | `mise run typecheck` |
+| Unused modules | `uv run --locked jscpd --dead-code --dead-code-categories unused-file --entry main.py src` | `mise run unused` |
+
+`mise run lint` runs the first three checks without changing source files.
+The duplication check flags repeated blocks of at least 50 tokens and five
+lines. To sort imports and format Python files, run `mise run format` or
+these commands in order.
+
+```bash
+uv run --locked ruff check --select I --fix .
+uv run --locked ruff format .
+```
+
+Replace `.` with a file path to limit the edits. Review the diff before
+staging changes. Ruff's `I` rules handle import sorting.
+
+In Antigravity or VS Code, open the repository root and install the Ruff
+and ty extensions. Select an auto-import suggestion to add the import.
+Run **Tasks: Run Task → Python: Find unused modules** to show warnings in
+**Problems**. Review them before removing files. A module can still be
+under development or loaded dynamically.
+
+### Optional pre-commit hook
+
+After setup, run `uv run --locked python tools/hooks.py install` to enable
+the hook for this clone. Use this installer to disable Lefthook's automatic
+stashing. It preserves any existing hook and custom Git hooks directory.
+Setup alone leaves Git hooks unchanged. Linked worktrees share the hook,
+so run `uv sync --locked` in each worktree.
+
+Lefthook checks the staged versions of changed Python files with Ruff
+and compares Python files across the full Git index with jscpd. The hook
+does not fix files, stash edits or stage changes. Type checking remains
+a separate command. Run `uv run --locked python tools/hooks.py uninstall`
+to remove the project's hook.
+
 ### Sandbox certificates
 
 ING provides two certificate and private key pairs for testing its PSD2 APIs in
@@ -15,7 +93,7 @@ authenticate itself to ING using mutual TLS (mTLS).
 | `tls_sandbox.cer` | The client presents this certificate to ING during the TLS handshake. |
 | `tls_sandbox.key` | The client signs handshake data to prove it holds the private key that matches `tls_sandbox.cer`. |
 
-Run these commands from the repository root with curl 7.83.0 or later.
+Use curl 7.83.0 or later for the following downloads.
 The first request opens the [ING Developer Portal guide](https://developer.ing.com/openbanking/resources/get-started/psd2)
 to start a session. Keep all five requests in one curl command so the four
 downloads can reuse the session cookies. Direct downloads can return HTTP 404.

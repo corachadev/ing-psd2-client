@@ -1,0 +1,4 @@
+pre-commit:
+  jobs:
+    - name: Check staged Python with Ruff and jscpd
+      run: python tools/check_staged.py

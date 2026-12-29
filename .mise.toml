@@ -1,0 +1,30 @@
+[tools]
+python = "3.15"
+uv = "0.14.0"
+
+[env]
+PSD2_ENV = { default = "sandbox" }
+
+[tasks.setup]
+run = "uv sync --locked"
+
+[tasks.format]
+run = [
+    "uv run --locked ruff check --select I --fix .",
+    "uv run --locked ruff format .",
+]
+
+[tasks.lint]
+run = """
+status=0
+uv run --locked ruff format --check --diff . || status=1
+uv run --locked ruff check --no-fix . || status=1
+uv run --locked jscpd --threshold 0 . || status=1
+exit "$status"
+"""
+
+[tasks.typecheck]
+run = "uv run --locked ty check"
+
+[tasks.unused]
+run = "uv run --locked jscpd --dead-code --dead-code-categories unused-file --entry main.py src"
