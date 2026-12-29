@@ -1,5 +1,15 @@
 # ING PSD2 Client
 
+This Python demo explores how applications authenticate with ING using
+OAuth 2.0 and mutual TLS (mTLS). It follows the [ING Developer Portal's
+PSD2 sandbox guide](https://developer.ing.com/openbanking/resources/get-started/psd2#getstarted-sandbox)
+and focuses on two services.
+
+- **Account Information Service (AIS)** lets applications read balances and
+  transactions with the customer's consent.
+- **Payment Initiation Service (PIS)** lets applications initiate payments
+  for the customer to authorize.
+
 ## Installation
 
 Run the commands below from the repository root (`ing-psd2-client/`).
