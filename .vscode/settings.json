@@ -5,7 +5,7 @@
     "ty.completions.autoImport": true,
     "[python]": {
         "editor.defaultFormatter": "charliermarsh.ruff",
-        "editor.formatOnSave": false,
+        "editor.formatOnSave": true,
         "editor.codeActionsOnSave": {
             "source.fixAll": "never",
             "source.organizeImports": "never"
