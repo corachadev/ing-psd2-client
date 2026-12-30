@@ -37,7 +37,11 @@ def create_http_client() -> Iterator[MagicMock]:
         yield factory
 
 
-@pytest.mark.parametrize("environment", [Environment.SANDBOX, Environment.PROD])
+@pytest.mark.parametrize(
+    "environment",
+    [Environment.SANDBOX, Environment.PROD],
+    ids=["sandbox", "production"],
+)
 def test_build_client_keeps_signing_and_tls_credentials_separate(
     environment: Environment,
     create_signer: MagicMock,
