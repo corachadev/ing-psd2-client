@@ -1,5 +1,7 @@
 import ssl
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Generator
 
 import httpx
 
@@ -10,7 +12,8 @@ from config import CERTS_FOLDER, Environment
 from signer import RequestSigner
 
 
-def build_client(environment: Environment) -> IngPsd2Client:
+@contextmanager
+def build_client(environment: Environment) -> Generator[IngPsd2Client]:
     certs_path = Path(__file__).resolve().parents[1] / CERTS_FOLDER
 
     # Setting signer up
@@ -31,6 +34,5 @@ def build_client(environment: Environment) -> IngPsd2Client:
         certfile=tls_cert.certificate_path, keyfile=tls_cert.private_key_path
     )
 
-    http_client = httpx.Client(verify=ssl_context)
-
-    return IngPsd2Client(request_signer, http_client)
+    with httpx.Client(verify=ssl_context) as http_client:
+        yield IngPsd2Client(request_signer, http_client)

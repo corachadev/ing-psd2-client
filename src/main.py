@@ -5,8 +5,8 @@ from config import PSD2_ENV, Environment, parse_environment
 
 
 def main(environment: Environment) -> None:
-    client = build_client(environment)
-    client.authenticate_application()
+    with build_client(environment) as client:
+        client.authenticate_application()
 
 
 if __name__ == "__main__":
