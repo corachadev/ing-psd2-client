@@ -17,13 +17,13 @@ from main import main
 from signer import RequestSigner
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture
 def preflight() -> Iterator[MagicMock]:
     with patch.object(ClientPreflight, "check", autospec=True) as check:
         yield check
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture
 def tls_context() -> Iterator[MagicMock]:
     with patch("bootstrap.ssl.create_default_context", autospec=True) as create_context:
         yield create_context.return_value
@@ -77,6 +77,7 @@ def test_build_client_keeps_signing_and_tls_credentials_separate(
     create_client.assert_called_once_with(signer, http_client)
 
 
+@pytest.mark.usefixtures("preflight", "tls_context")
 def test_http_client_stays_open_until_context_exit(http_client: Client) -> None:
     with build_client(Environment.SANDBOX):
         assert not http_client.is_closed
@@ -84,6 +85,7 @@ def test_http_client_stays_open_until_context_exit(http_client: Client) -> None:
     assert http_client.is_closed
 
 
+@pytest.mark.usefixtures("preflight", "tls_context")
 def test_authentication_failure_closes_http_client_and_propagates(
     http_client: Client,
 ) -> None:
@@ -118,6 +120,7 @@ def test_preflight_failure_stops_before_loading_tls_credentials(
     create_http_client.assert_not_called()
 
 
+@pytest.mark.usefixtures("preflight")
 def test_tls_failure_prevents_http_client_creation(
     tls_context: MagicMock, create_http_client: MagicMock
 ) -> None:
