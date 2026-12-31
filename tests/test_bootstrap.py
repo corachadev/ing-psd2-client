@@ -60,7 +60,6 @@ def test_build_client_keeps_signing_and_tls_credentials_separate(
     signing = CertificatePair(
         certs / f"signing_{suffix}.cer", certs / f"signing_{suffix}.key"
     )
-    signer = RequestSigner(signing)
     tls = CertificatePair(certs / f"tls_{suffix}.cer", certs / f"tls_{suffix}.key")
 
     with (
@@ -69,12 +68,21 @@ def test_build_client_keeps_signing_and_tls_credentials_separate(
     ):
         assert client is create_client.return_value
 
-    preflight.assert_called_once_with(signer, tls)
+    preflight.assert_called_once()
+    signer, checked_tls = preflight.call_args.args
+    assert isinstance(signer, RequestSigner)
+    assert signer.certificate_pair == signing
+    assert checked_tls == tls
+
     tls_context.load_cert_chain.assert_called_once_with(
         certfile=tls.certificate_path, keyfile=tls.private_key_path
     )
     create_http_client.assert_called_once_with(verify=tls_context)
-    create_client.assert_called_once_with(signer, http_client)
+
+    create_client.assert_called_once()
+    client_signer, client_http = create_client.call_args.args
+    assert client_signer is signer
+    assert client_http is http_client
 
 
 @pytest.mark.usefixtures("preflight", "tls_context")
