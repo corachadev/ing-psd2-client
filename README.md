@@ -10,6 +10,17 @@ and focuses on two services.
 - **Payment Initiation Service (PIS)** lets applications initiate payments
   for the customer to authorize.
 
+## Design for testability
+
+**When a simple behavior is hard to test, look for hidden dependencies
+before adding more mocks.** Tests should catch regressions and keep passing
+when a refactor preserves behavior.
+
+For example, the [entry point](src/main.py) reads `PSD2_ENV` and passes its
+value to [`parse_environment()`](src/config.py). This lets the
+[configuration tests](tests/test_config.py) check defaults and invalid values
+without changing the process environment.
+
 ## Installation
 
 Run the commands below from the repository root (`ing-psd2-client/`).
