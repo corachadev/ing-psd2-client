@@ -11,9 +11,10 @@ from httpx import Client, MockTransport
 from bootstrap import build_client
 from certificates import CertificatePair
 from client import IngPsd2Client
-from config import ApiEnvironment, IngPsd2Urls, Settings
+from config import ApiEnvironment, Settings
 from main import main
 from signer import RequestSigner
+from urls import IngPsd2Urls
 
 
 @pytest.fixture

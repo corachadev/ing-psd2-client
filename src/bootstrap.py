@@ -7,8 +7,9 @@ import httpx
 from certificates import CertificatePair
 from client import IngPsd2Client
 from client_preflight import ClientPreflight
-from config import IngPsd2Urls, Settings
+from config import Settings
 from signer import RequestSigner
+from urls import IngPsd2Urls
 
 
 @contextmanager

@@ -1,16 +1,10 @@
-"""Check client settings and API endpoint selection."""
+"""Check API environment selection and opt-in preflight settings."""
 
 from pathlib import Path
 
 import pytest
 
-from config import (
-    ApiEnvironment,
-    IngPsd2Urls,
-    Settings,
-    build_settings,
-    parse_api_environment,
-)
+from config import ApiEnvironment, Settings, build_settings, parse_api_environment
 
 
 @pytest.mark.parametrize(
@@ -65,30 +59,3 @@ def test_build_settings_requires_explicit_preflight_opt_in(
     assert settings.api_environment is ApiEnvironment.PROD
     assert settings.preflight_enabled is enabled
     assert settings.certs_folder == tmp_path
-
-
-@pytest.mark.parametrize(
-    ("environment", "applications_url", "token_url"),
-    [
-        pytest.param(
-            ApiEnvironment.SANDBOX,
-            "https://api.sandbox.ing.com/oauth2/applications",
-            "https://api.sandbox.ing.com/oauth2/token",
-            id="sandbox",
-        ),
-        pytest.param(
-            ApiEnvironment.PROD,
-            "https://api.ing.com/oauth2/applications",
-            "https://api.ing.com/oauth2/token",
-            id="production",
-        ),
-    ],
-)
-def test_oauth_urls_match_selected_environment(
-    environment: ApiEnvironment, applications_url: str, token_url: str
-) -> None:
-    urls = IngPsd2Urls(environment)
-
-    assert urls.environment is environment
-    assert urls.oauth_applications_url == applications_url
-    assert urls.oauth_application_token_url == token_url

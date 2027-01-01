@@ -1,6 +1,6 @@
 from certificates import CertificatePair
-from config import IngPsd2Urls
 from signer import RequestSigner
+from urls import IngPsd2Urls
 
 
 class ClientPreflight:
