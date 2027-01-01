@@ -22,7 +22,7 @@ def parse_api_environment(psd2_env: str | None) -> ApiEnvironment:
     return ApiEnvironment(psd2_env or ApiEnvironment.SANDBOX)
 
 
-def parse_settings(env_vars: Mapping[str, str]) -> Settings:
+def build_settings(env_vars: Mapping[str, str]) -> Settings:
     return Settings(
         api_environment=parse_api_environment(env_vars.get(PSD2_ENV)),
         preflight_enabled=env_vars.get(PREFLIGHT_ENABLED, "false").lower()

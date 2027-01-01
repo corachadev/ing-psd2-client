@@ -6,8 +6,8 @@ from config import (
     ApiEnvironment,
     IngPsd2Urls,
     Settings,
+    build_settings,
     parse_api_environment,
-    parse_settings,
 )
 
 
@@ -30,8 +30,8 @@ def test_invalid_environment_is_rejected() -> None:
         parse_api_environment("production")
 
 
-def test_settings_default_to_sandbox_without_preflight() -> None:
-    assert parse_settings({}) == Settings(
+def test_build_settings_defaults_to_sandbox_without_preflight() -> None:
+    assert build_settings({}) == Settings(
         api_environment=ApiEnvironment.SANDBOX, preflight_enabled=False
     )
 
@@ -51,8 +51,10 @@ def test_settings_default_to_sandbox_without_preflight() -> None:
         pytest.param("typo", False, id="unrecognized"),
     ],
 )
-def test_preflight_requires_explicit_opt_in(value: str, enabled: bool) -> None:
-    settings = parse_settings({"PSD2_ENV": "prod", "PREFLIGHT_ENABLED": value})
+def test_build_settings_requires_explicit_preflight_opt_in(
+    value: str, enabled: bool
+) -> None:
+    settings = build_settings({"PSD2_ENV": "prod", "PREFLIGHT_ENABLED": value})
 
     assert settings.api_environment is ApiEnvironment.PROD
     assert settings.preflight_enabled is enabled

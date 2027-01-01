@@ -3,7 +3,7 @@ import os
 from bootstrap import build_client
 from config import (
     Settings,
-    parse_settings,
+    build_settings,
 )
 
 
@@ -13,5 +13,5 @@ def main(settings: Settings) -> None:
 
 
 if __name__ == "__main__":
-    settings = parse_settings(os.environ)
+    settings = build_settings(os.environ)
     main(settings)

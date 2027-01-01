@@ -17,7 +17,7 @@ before adding more mocks.** Tests should catch regressions and keep passing
 when a refactor preserves behavior.
 
 For example, the [entry point](src/main.py) passes `os.environ` to
-[`parse_settings()`](src/config.py), which reads `PSD2_ENV` and
+[`build_settings()`](src/config.py), which reads `PSD2_ENV` and
 `PREFLIGHT_ENABLED` and returns an immutable `Settings` object.
 The [configuration tests](tests/test_config.py) pass plain dictionaries
 to the same function without changing the process environment. Passing

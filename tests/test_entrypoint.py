@@ -24,7 +24,7 @@ from config import ApiEnvironment, Settings
     ],
     ids=["defaults", "sandbox-preflight-on", "production-preflight-off"],
 )
-def test_script_reads_settings_from_environment(
+def test_script_builds_settings_from_environment(
     env_vars: dict[str, str], expected: Settings
 ) -> None:
     with (
