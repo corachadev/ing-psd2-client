@@ -1,4 +1,4 @@
-"""Exercise the script's environment selection without loading credentials."""
+"""Exercise the script's settings without loading credentials."""
 
 import os
 import runpy
@@ -6,20 +6,42 @@ from unittest.mock import patch
 
 import pytest
 
-from config import Environment
+from config import ApiEnvironment, Settings
 
 
 @pytest.mark.parametrize(
-    "environment",
-    [Environment.SANDBOX, Environment.PROD],
-    ids=["sandbox", "production"],
+    ("env_vars", "expected"),
+    [
+        ({}, Settings(ApiEnvironment.SANDBOX, preflight_enabled=False)),
+        (
+            {"PSD2_ENV": "sandbox", "PREFLIGHT_ENABLED": "true"},
+            Settings(ApiEnvironment.SANDBOX, preflight_enabled=True),
+        ),
+        (
+            {"PSD2_ENV": "prod", "PREFLIGHT_ENABLED": "false"},
+            Settings(ApiEnvironment.PROD, preflight_enabled=False),
+        ),
+    ],
+    ids=["defaults", "sandbox-preflight-on", "production-preflight-off"],
 )
-def test_script_selects_environment_from_psd2_env(environment: Environment) -> None:
+def test_script_reads_settings_from_environment(
+    env_vars: dict[str, str], expected: Settings
+) -> None:
     with (
         patch("bootstrap.build_client", autospec=True) as build,
-        patch.dict(os.environ, {"PSD2_ENV": environment.value}),
+        patch.dict(os.environ, env_vars, clear=True),
     ):
         runpy.run_module("main", run_name="__main__")
 
-    build.assert_called_once()
-    assert build.call_args.args[0] is environment
+    build.assert_called_once_with(expected)
+
+
+def test_script_rejects_invalid_environment_before_building_client() -> None:
+    with (
+        patch("bootstrap.build_client", autospec=True) as build,
+        patch.dict(os.environ, {"PSD2_ENV": "production"}, clear=True),
+        pytest.raises(ValueError),
+    ):
+        runpy.run_module("main", run_name="__main__")
+
+    build.assert_not_called()

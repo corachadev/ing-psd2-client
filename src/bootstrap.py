@@ -8,26 +8,27 @@ import httpx
 from certificates import CertificatePair
 from client import IngPsd2Client
 from client_preflight import ClientPreflight
-from config import CERTS_FOLDER, Environment
+from config import CERTS_FOLDER, Settings
 from signer import RequestSigner
 
 
 @contextmanager
-def build_client(environment: Environment) -> Generator[IngPsd2Client]:
+def build_client(settings: Settings) -> Generator[IngPsd2Client]:
     certs_path = Path(__file__).resolve().parents[1] / CERTS_FOLDER
 
     # Setting signer up
-    signer_cert_path = certs_path / f"signing_{environment}.cer"
-    signer_key_path = certs_path / f"signing_{environment}.key"
+    signer_cert_path = certs_path / f"signing_{settings.api_environment}.cer"
+    signer_key_path = certs_path / f"signing_{settings.api_environment}.key"
     signer_cert = CertificatePair(signer_cert_path, signer_key_path)
     request_signer = RequestSigner(signer_cert)
 
     # TLS certificate pair
-    tls_cert_path = certs_path / f"tls_{environment}.cer"
-    tls_key_path = certs_path / f"tls_{environment}.key"
+    tls_cert_path = certs_path / f"tls_{settings.api_environment}.cer"
+    tls_key_path = certs_path / f"tls_{settings.api_environment}.key"
     tls_cert = CertificatePair(tls_cert_path, tls_key_path)
 
-    ClientPreflight.check(request_signer, tls_cert)
+    if settings.preflight_enabled:
+        ClientPreflight.check(request_signer, tls_cert)
 
     ssl_context = ssl.create_default_context()
     ssl_context.load_cert_chain(

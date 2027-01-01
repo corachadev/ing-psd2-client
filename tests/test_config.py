@@ -1,24 +1,52 @@
-"""Verify how PSD2_ENV values map to client environments."""
+"""Check API environment selection and opt-in preflight settings."""
 
 import pytest
 
-from config import Environment, parse_environment
+from config import ApiEnvironment, Settings, parse_api_environment, parse_settings
 
 
 @pytest.mark.parametrize(
     ("value", "expected"),
     [
-        (None, Environment.SANDBOX),
-        ("", Environment.SANDBOX),
-        ("sandbox", Environment.SANDBOX),
-        ("prod", Environment.PROD),
+        (None, ApiEnvironment.SANDBOX),
+        ("", ApiEnvironment.SANDBOX),
+        ("sandbox", ApiEnvironment.SANDBOX),
+        ("prod", ApiEnvironment.PROD),
     ],
     ids=["unset", "empty", "sandbox", "production"],
 )
-def test_parse_environment(value: str | None, expected: Environment) -> None:
-    assert parse_environment(value) is expected
+def test_parse_api_environment(value: str | None, expected: ApiEnvironment) -> None:
+    assert parse_api_environment(value) is expected
 
 
 def test_invalid_environment_is_rejected() -> None:
     with pytest.raises(ValueError):
-        parse_environment("production")
+        parse_api_environment("production")
+
+
+def test_settings_default_to_sandbox_without_preflight() -> None:
+    assert parse_settings({}) == Settings(
+        api_environment=ApiEnvironment.SANDBOX, preflight_enabled=False
+    )
+
+
+@pytest.mark.parametrize(
+    ("value", "enabled"),
+    [
+        pytest.param("true", True, id="true"),
+        pytest.param("1", True, id="one"),
+        pytest.param("yes", True, id="yes"),
+        pytest.param("TRUE", True, id="uppercase"),
+        pytest.param("YeS", True, id="mixed-case"),
+        pytest.param("", False, id="empty"),
+        pytest.param("false", False, id="false"),
+        pytest.param("0", False, id="zero"),
+        pytest.param("no", False, id="no"),
+        pytest.param("typo", False, id="unrecognized"),
+    ],
+)
+def test_preflight_requires_explicit_opt_in(value: str, enabled: bool) -> None:
+    settings = parse_settings({"PSD2_ENV": "prod", "PREFLIGHT_ENABLED": value})
+
+    assert settings.api_environment is ApiEnvironment.PROD
+    assert settings.preflight_enabled is enabled

@@ -12,9 +12,11 @@ from bootstrap import build_client
 from certificates import CertificatePair
 from client import IngPsd2Client
 from client_preflight import ClientPreflight
-from config import Environment
+from config import ApiEnvironment, Settings
 from main import main
 from signer import RequestSigner
+
+SANDBOX_SETTINGS = Settings(ApiEnvironment.SANDBOX, preflight_enabled=False)
 
 
 @pytest.fixture
@@ -45,16 +47,17 @@ def http_client(create_http_client: MagicMock) -> Client:
 
 @pytest.mark.parametrize(
     "environment",
-    [Environment.SANDBOX, Environment.PROD],
+    [ApiEnvironment.SANDBOX, ApiEnvironment.PROD],
     ids=["sandbox", "production"],
 )
 def test_build_client_keeps_signing_and_tls_credentials_separate(
-    environment: Environment,
+    environment: ApiEnvironment,
     preflight: MagicMock,
     tls_context: MagicMock,
     create_http_client: MagicMock,
     http_client: Client,
 ) -> None:
+    settings = Settings(environment, preflight_enabled=True)
     certs = Path(__file__).resolve().parents[1] / ".certs"
     suffix = environment.value
     signing = CertificatePair(
@@ -64,7 +67,7 @@ def test_build_client_keeps_signing_and_tls_credentials_separate(
 
     with (
         patch("bootstrap.IngPsd2Client", autospec=True) as create_client,
-        build_client(environment) as client,
+        build_client(settings) as client,
     ):
         assert client is create_client.return_value
 
@@ -85,9 +88,19 @@ def test_build_client_keeps_signing_and_tls_credentials_separate(
     assert client_http is http_client
 
 
+def test_disabled_preflight_still_configures_tls(
+    preflight: MagicMock, tls_context: MagicMock, create_http_client: MagicMock
+) -> None:
+    with build_client(SANDBOX_SETTINGS):
+        tls_context.load_cert_chain.assert_called_once()
+        create_http_client.assert_called_once_with(verify=tls_context)
+
+    preflight.assert_not_called()
+
+
 @pytest.mark.usefixtures("preflight", "tls_context")
 def test_http_client_stays_open_until_context_exit(http_client: Client) -> None:
-    with build_client(Environment.SANDBOX):
+    with build_client(SANDBOX_SETTINGS):
         assert not http_client.is_closed
 
     assert http_client.is_closed
@@ -107,7 +120,7 @@ def test_authentication_failure_closes_http_client_and_propagates(
         patch.object(IngPsd2Client, "authenticate_application", fail_authentication),
         pytest.raises(RuntimeError) as raised,
     ):
-        main(Environment.SANDBOX)
+        main(SANDBOX_SETTINGS)
 
     assert raised.value is error
     assert http_client.is_closed
@@ -116,11 +129,12 @@ def test_authentication_failure_closes_http_client_and_propagates(
 def test_preflight_failure_stops_before_loading_tls_credentials(
     preflight: MagicMock, tls_context: MagicMock, create_http_client: MagicMock
 ) -> None:
+    settings = Settings(ApiEnvironment.SANDBOX, preflight_enabled=True)
     preflight.side_effect = ValueError("invalid pair")
 
     with (
         pytest.raises(ValueError, match="invalid pair"),
-        build_client(Environment.SANDBOX),
+        build_client(settings),
     ):
         pytest.fail("Preflight failure must prevent entering the client context")
 
@@ -129,14 +143,18 @@ def test_preflight_failure_stops_before_loading_tls_credentials(
 
 
 @pytest.mark.usefixtures("preflight")
+@pytest.mark.parametrize(
+    "preflight_enabled", [False, True], ids=["preflight-off", "preflight-on"]
+)
 def test_tls_failure_prevents_http_client_creation(
-    tls_context: MagicMock, create_http_client: MagicMock
+    preflight_enabled: bool, tls_context: MagicMock, create_http_client: MagicMock
 ) -> None:
+    settings = Settings(ApiEnvironment.SANDBOX, preflight_enabled=preflight_enabled)
     tls_context.load_cert_chain.side_effect = ssl.SSLError("invalid TLS credentials")
 
     with (
         pytest.raises(ssl.SSLError, match="invalid TLS credentials"),
-        build_client(Environment.SANDBOX),
+        build_client(settings),
     ):
         pytest.fail("TLS failure must prevent entering the client context")
 

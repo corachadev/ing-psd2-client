@@ -16,10 +16,13 @@ and focuses on two services.
 before adding more mocks.** Tests should catch regressions and keep passing
 when a refactor preserves behavior.
 
-For example, the [entry point](src/main.py) reads `PSD2_ENV` and passes its
-value to [`parse_environment()`](src/config.py). This lets the
-[configuration tests](tests/test_config.py) check defaults and invalid values
-without changing the process environment.
+For example, the [entry point](src/main.py) passes `os.environ` to
+[`parse_settings()`](src/config.py), which reads `PSD2_ENV` and
+`PREFLIGHT_ENABLED` and returns an immutable `Settings` object.
+The [configuration tests](tests/test_config.py) pass plain dictionaries
+to the same function without changing the process environment. Passing
+`{}` selects the sandbox with preflight disabled. Passing
+`{"PREFLIGHT_ENABLED": "true"}` enables preflight in the sandbox.
 
 ## Installation
 

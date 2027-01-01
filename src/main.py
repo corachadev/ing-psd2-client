@@ -1,13 +1,17 @@
 import os
 
 from bootstrap import build_client
-from config import PSD2_ENV, Environment, parse_environment
+from config import (
+    Settings,
+    parse_settings,
+)
 
 
-def main(environment: Environment) -> None:
-    with build_client(environment) as client:
+def main(settings: Settings) -> None:
+    with build_client(settings) as client:
         client.authenticate_application()
 
 
 if __name__ == "__main__":
-    main(parse_environment(os.getenv(PSD2_ENV)))
+    settings = parse_settings(os.environ)
+    main(settings)

@@ -1,4 +1,4 @@
-"""Verify that the entry point authenticates the client for the given environment."""
+"""Verify that main authenticates the client built with the given settings."""
 
 from contextlib import nullcontext
 from unittest.mock import create_autospec, patch
@@ -6,24 +6,24 @@ from unittest.mock import create_autospec, patch
 import pytest
 
 from client import IngPsd2Client
-from config import Environment
+from config import ApiEnvironment, Settings
 from main import main
 
 
 @pytest.mark.parametrize(
-    "environment",
-    [Environment.SANDBOX, Environment.PROD],
-    ids=["sandbox", "production"],
+    "settings",
+    [
+        Settings(ApiEnvironment.SANDBOX, preflight_enabled=True),
+        Settings(ApiEnvironment.PROD, preflight_enabled=False),
+    ],
+    ids=["sandbox-preflight-on", "production-preflight-off"],
 )
-def test_main_authenticates_in_the_selected_environment(
-    environment: Environment,
-) -> None:
+def test_main_authenticates_with_the_given_settings(settings: Settings) -> None:
     client = create_autospec(IngPsd2Client, instance=True)
     with patch(
         "main.build_client", autospec=True, return_value=nullcontext(client)
     ) as build:
-        main(environment)
+        main(settings)
 
-    build.assert_called_once()
-    assert build.call_args.args[0] is environment
+    build.assert_called_once_with(settings)
     client.authenticate_application.assert_called_once_with()

@@ -4,6 +4,7 @@ uv = "0.14.0"
 
 [env]
 PSD2_ENV = { default = "sandbox" }
+PREFLIGHT_ENABLED = { default = "false" }
 
 [tasks.setup]
 run = "uv sync --locked"

@@ -1,13 +1,30 @@
+from collections.abc import Mapping
+from dataclasses import dataclass
 from enum import StrEnum
 
 CERTS_FOLDER = ".certs"
 PSD2_ENV = "PSD2_ENV"
+PREFLIGHT_ENABLED = "PREFLIGHT_ENABLED"
 
 
-class Environment(StrEnum):
+class ApiEnvironment(StrEnum):
     SANDBOX = "sandbox"
     PROD = "prod"
 
 
-def parse_environment(value: str | None) -> Environment:
-    return Environment(value or Environment.SANDBOX)
+@dataclass(frozen=True)
+class Settings:
+    api_environment: ApiEnvironment
+    preflight_enabled: bool
+
+
+def parse_api_environment(psd2_env: str | None) -> ApiEnvironment:
+    return ApiEnvironment(psd2_env or ApiEnvironment.SANDBOX)
+
+
+def parse_settings(env_vars: Mapping[str, str]) -> Settings:
+    return Settings(
+        api_environment=parse_api_environment(env_vars.get(PSD2_ENV)),
+        preflight_enabled=env_vars.get(PREFLIGHT_ENABLED, "false").lower()
+        in {"true", "1", "yes"},
+    )
