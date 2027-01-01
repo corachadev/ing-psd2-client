@@ -11,8 +11,7 @@ from httpx import Client, MockTransport
 from bootstrap import build_client
 from certificates import CertificatePair
 from client import IngPsd2Client
-from client_preflight import ClientPreflight
-from config import ApiEnvironment, Settings
+from config import ApiEnvironment, IngPsd2Urls, Settings
 from main import main
 from signer import RequestSigner
 
@@ -21,8 +20,8 @@ SANDBOX_SETTINGS = Settings(ApiEnvironment.SANDBOX, preflight_enabled=False)
 
 @pytest.fixture
 def preflight() -> Iterator[MagicMock]:
-    with patch.object(ClientPreflight, "check", autospec=True) as check:
-        yield check
+    with patch("bootstrap.ClientPreflight", autospec=True) as checks:
+        yield checks
 
 
 @pytest.fixture
@@ -50,7 +49,7 @@ def http_client(create_http_client: MagicMock) -> Client:
     [ApiEnvironment.SANDBOX, ApiEnvironment.PROD],
     ids=["sandbox", "production"],
 )
-def test_build_client_keeps_signing_and_tls_credentials_separate(
+def test_build_client_uses_the_checked_signer_tls_credentials_and_urls(
     environment: ApiEnvironment,
     preflight: MagicMock,
     tls_context: MagicMock,
@@ -71,31 +70,45 @@ def test_build_client_keeps_signing_and_tls_credentials_separate(
     ):
         assert client is create_client.return_value
 
-    preflight.assert_called_once()
-    signer, checked_tls = preflight.call_args.args
+    preflight.check_request_signer.assert_called_once()
+    signer = preflight.check_request_signer.call_args.args[0]
     assert isinstance(signer, RequestSigner)
     assert signer.certificate_pair == signing
-    assert checked_tls == tls
 
+    preflight.check_tls_certificates.assert_called_once_with(tls)
     tls_context.load_cert_chain.assert_called_once_with(
         certfile=tls.certificate_path, keyfile=tls.private_key_path
     )
     create_http_client.assert_called_once_with(verify=tls_context)
 
+    preflight.check_ing_psd2_urls.assert_called_once()
+    urls = preflight.check_ing_psd2_urls.call_args.args[0]
+    assert isinstance(urls, IngPsd2Urls)
+    assert urls.environment is environment
+
     create_client.assert_called_once()
-    client_signer, client_http = create_client.call_args.args
+    client_signer, client_http, client_urls = create_client.call_args.args
     assert client_signer is signer
     assert client_http is http_client
+    assert client_urls is urls
 
 
-def test_disabled_preflight_still_configures_tls(
+def test_disabled_preflight_still_configures_tls_and_urls(
     preflight: MagicMock, tls_context: MagicMock, create_http_client: MagicMock
 ) -> None:
-    with build_client(SANDBOX_SETTINGS):
+    settings = Settings(ApiEnvironment.PROD, preflight_enabled=False)
+    with (
+        patch("bootstrap.IngPsd2Client", autospec=True) as create_client,
+        build_client(settings),
+    ):
         tls_context.load_cert_chain.assert_called_once()
         create_http_client.assert_called_once_with(verify=tls_context)
 
-    preflight.assert_not_called()
+    assert preflight.mock_calls == []
+    create_client.assert_called_once()
+    urls = create_client.call_args.args[2]
+    assert isinstance(urls, IngPsd2Urls)
+    assert urls.environment is settings.api_environment
 
 
 @pytest.mark.usefixtures("preflight", "tls_context")
@@ -126,18 +139,25 @@ def test_authentication_failure_closes_http_client_and_propagates(
     assert http_client.is_closed
 
 
+@pytest.mark.parametrize(
+    "failed_check",
+    ["check_request_signer", "check_tls_certificates", "check_ing_psd2_urls"],
+    ids=["request-signer", "tls-credentials", "urls"],
+)
 def test_preflight_failure_stops_before_loading_tls_credentials(
-    preflight: MagicMock, tls_context: MagicMock, create_http_client: MagicMock
+    failed_check: str,
+    preflight: MagicMock,
+    tls_context: MagicMock,
+    create_http_client: MagicMock,
 ) -> None:
     settings = Settings(ApiEnvironment.SANDBOX, preflight_enabled=True)
-    preflight.side_effect = ValueError("invalid pair")
+    error = ValueError("preflight failed")
+    getattr(preflight, failed_check).side_effect = error
 
-    with (
-        pytest.raises(ValueError, match="invalid pair"),
-        build_client(settings),
-    ):
+    with pytest.raises(ValueError) as raised, build_client(settings):
         pytest.fail("Preflight failure must prevent entering the client context")
 
+    assert raised.value is error
     tls_context.load_cert_chain.assert_not_called()
     create_http_client.assert_not_called()
 
