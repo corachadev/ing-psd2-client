@@ -74,16 +74,16 @@ Run these checks after `uv sync --locked`. They work without sandbox credentials
 
 `mise run lint` runs the first three checks without changing source files.
 The duplication check flags repeated blocks of at least 50 tokens and five
-lines. To sort imports and format Python files, run `mise run format` or
-these commands in order.
+lines. To sort imports, remove unused imports and format Python files, run
+`mise run format` or these commands in order.
 
 ```bash
-uv run --locked ruff check --select I --fix .
+uv run --locked ruff check --select I,F401 --fix .
 uv run --locked ruff format .
 ```
 
 Replace `.` with a file path to limit the edits. Review the diff before
-staging changes. Ruff's `I` rules handle import sorting.
+staging changes. Ruff's `I` rules sort imports and `F401` flags unused imports.
 
 In Antigravity or VS Code, open the repository root and install the Ruff
 and ty extensions. Select an auto-import suggestion to add the import.

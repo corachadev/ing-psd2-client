@@ -11,7 +11,7 @@ run = "uv sync --locked"
 
 [tasks.format]
 run = [
-    "uv run --locked ruff check --select I --fix .",
+    "uv run --locked ruff check --select I,F401 --fix .",
     "uv run --locked ruff format .",
 ]
 
