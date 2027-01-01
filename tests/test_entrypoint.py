@@ -2,6 +2,8 @@
 
 import os
 import runpy
+from contextlib import chdir
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -10,24 +12,36 @@ from config import ApiEnvironment, Settings
 
 
 @pytest.mark.parametrize(
-    ("env_vars", "expected"),
+    ("env_vars", "environment", "preflight_enabled"),
     [
-        ({}, Settings(ApiEnvironment.SANDBOX, preflight_enabled=False)),
+        ({}, ApiEnvironment.SANDBOX, False),
         (
             {"PSD2_ENV": "sandbox", "PREFLIGHT_ENABLED": "true"},
-            Settings(ApiEnvironment.SANDBOX, preflight_enabled=True),
+            ApiEnvironment.SANDBOX,
+            True,
         ),
         (
             {"PSD2_ENV": "prod", "PREFLIGHT_ENABLED": "false"},
-            Settings(ApiEnvironment.PROD, preflight_enabled=False),
+            ApiEnvironment.PROD,
+            False,
         ),
     ],
     ids=["defaults", "sandbox-preflight-on", "production-preflight-off"],
 )
-def test_script_builds_settings_from_environment(
-    env_vars: dict[str, str], expected: Settings
+def test_script_builds_settings_from_environment_and_project_root(
+    env_vars: dict[str, str],
+    environment: ApiEnvironment,
+    preflight_enabled: bool,
+    tmp_path: Path,
+    pytestconfig: pytest.Config,
 ) -> None:
+    expected = Settings(
+        api_environment=environment,
+        preflight_enabled=preflight_enabled,
+        certs_folder=pytestconfig.rootpath / ".certs",
+    )
     with (
+        chdir(tmp_path),
         patch("bootstrap.build_client", autospec=True) as build,
         patch.dict(os.environ, env_vars, clear=True),
     ):

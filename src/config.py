@@ -1,8 +1,9 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
+from pathlib import Path
 
-CERTS_FOLDER = ".certs"
+CERTS_FOLDER_NAME = ".certs"
 PSD2_ENV = "PSD2_ENV"
 PREFLIGHT_ENABLED = "PREFLIGHT_ENABLED"
 
@@ -16,17 +17,20 @@ class ApiEnvironment(StrEnum):
 class Settings:
     api_environment: ApiEnvironment
     preflight_enabled: bool
+    certs_folder: Path
 
 
 def parse_api_environment(psd2_env: str | None) -> ApiEnvironment:
     return ApiEnvironment(psd2_env or ApiEnvironment.SANDBOX)
 
 
-def build_settings(env_vars: Mapping[str, str]) -> Settings:
+def build_settings(env_vars: Mapping[str, str], certs_folder: Path) -> Settings:
     return Settings(
         api_environment=parse_api_environment(env_vars.get(PSD2_ENV)),
-        preflight_enabled=env_vars.get(PREFLIGHT_ENABLED, "false").lower()
-        in {"true", "1", "yes"},
+        preflight_enabled=(
+            env_vars.get(PREFLIGHT_ENABLED, "false").lower() in {"true", "1", "yes"}
+        ),
+        certs_folder=certs_folder,
     )
 
 

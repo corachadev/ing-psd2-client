@@ -1,7 +1,9 @@
 import os
+from pathlib import Path
 
 from bootstrap import build_client
 from config import (
+    CERTS_FOLDER_NAME,
     Settings,
     build_settings,
 )
@@ -13,5 +15,9 @@ def main(settings: Settings) -> None:
 
 
 if __name__ == "__main__":
-    settings = build_settings(os.environ)
+    certs_folder = Path(__file__).resolve().parents[1] / CERTS_FOLDER_NAME
+    settings = build_settings(
+        env_vars=os.environ,
+        certs_folder=certs_folder,
+    )
     main(settings)

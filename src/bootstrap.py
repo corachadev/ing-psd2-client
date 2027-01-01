@@ -1,6 +1,5 @@
 import ssl
 from contextlib import contextmanager
-from pathlib import Path
 from typing import Generator
 
 import httpx
@@ -8,23 +7,23 @@ import httpx
 from certificates import CertificatePair
 from client import IngPsd2Client
 from client_preflight import ClientPreflight
-from config import CERTS_FOLDER, IngPsd2Urls, Settings
+from config import IngPsd2Urls, Settings
 from signer import RequestSigner
 
 
 @contextmanager
 def build_client(settings: Settings) -> Generator[IngPsd2Client]:
-    certs_path = Path(__file__).resolve().parents[1] / CERTS_FOLDER
+    certs_folder = settings.certs_folder
 
     # Setting signer up
-    signer_cert_path = certs_path / f"signing_{settings.api_environment}.cer"
-    signer_key_path = certs_path / f"signing_{settings.api_environment}.key"
+    signer_cert_path = certs_folder / f"signing_{settings.api_environment}.cer"
+    signer_key_path = certs_folder / f"signing_{settings.api_environment}.key"
     signer_cert = CertificatePair(signer_cert_path, signer_key_path)
     request_signer = RequestSigner(signer_cert)
 
     # TLS certificate pair
-    tls_cert_path = certs_path / f"tls_{settings.api_environment}.cer"
-    tls_key_path = certs_path / f"tls_{settings.api_environment}.key"
+    tls_cert_path = certs_folder / f"tls_{settings.api_environment}.cer"
+    tls_key_path = certs_folder / f"tls_{settings.api_environment}.key"
     tls_cert = CertificatePair(tls_cert_path, tls_key_path)
 
     # URLs instantiation

@@ -1,4 +1,6 @@
-"""Check API environment selection, endpoint URLs and opt-in preflight settings."""
+"""Check client settings and API endpoint selection."""
+
+from pathlib import Path
 
 import pytest
 
@@ -30,9 +32,12 @@ def test_invalid_environment_is_rejected() -> None:
         parse_api_environment("production")
 
 
-def test_build_settings_defaults_to_sandbox_without_preflight() -> None:
-    assert build_settings({}) == Settings(
-        api_environment=ApiEnvironment.SANDBOX, preflight_enabled=False
+def test_build_settings_defaults_to_sandbox_without_preflight(tmp_path: Path) -> None:
+    certs_folder = tmp_path / "custom-certs"
+    assert build_settings({}, certs_folder) == Settings(
+        api_environment=ApiEnvironment.SANDBOX,
+        preflight_enabled=False,
+        certs_folder=certs_folder,
     )
 
 
@@ -52,12 +57,14 @@ def test_build_settings_defaults_to_sandbox_without_preflight() -> None:
     ],
 )
 def test_build_settings_requires_explicit_preflight_opt_in(
-    value: str, enabled: bool
+    value: str, enabled: bool, tmp_path: Path
 ) -> None:
-    settings = build_settings({"PSD2_ENV": "prod", "PREFLIGHT_ENABLED": value})
+    env_vars = {"PSD2_ENV": "prod", "PREFLIGHT_ENABLED": value}
+    settings = build_settings(env_vars, certs_folder=tmp_path)
 
     assert settings.api_environment is ApiEnvironment.PROD
     assert settings.preflight_enabled is enabled
+    assert settings.certs_folder == tmp_path
 
 
 @pytest.mark.parametrize(
